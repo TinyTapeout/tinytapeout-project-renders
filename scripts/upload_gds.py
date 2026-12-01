@@ -1,6 +1,6 @@
 """
 SPDX-License-Identifier: Apache-2.0
-Copyright (C) 2025 Tiny Tapeout LTD
+Copyright (C) 2026 Tiny Tapeout B.V.
 Author: Uri Shaked
 
 Upload shuttle project GDS/OAS files to S3/R2.
@@ -19,17 +19,15 @@ You can set these environment variables in a .env file in the same directory as 
 """
 
 import argparse
-import json
 import logging
 import os
-import urllib.request
 from pathlib import Path
 
 import boto3
 from dotenv import load_dotenv
 from klayout.db import Layout
 
-from render_projects import download_gds
+from render_projects import download_gds, fetch_projects_with_gds
 
 SCRIPT_DIR = Path(__file__).parent
 
@@ -41,16 +39,7 @@ def gds_to_oas(gds_file: str, oas_file: str):
 
 
 def main(shuttle_id: str, upload_bucket=None):
-    project_list_url = f"https://index.tinytapeout.com/{shuttle_id}.json"
-    req = urllib.request.Request(
-        project_list_url, headers={"User-Agent": "Mozilla/5.0"}
-    )
-    with urllib.request.urlopen(req) as req:
-        project_list = json.load(req)["projects"]
-    project_list = [p for p in project_list if p.get("type") != "subtile"]
-    logging.info(f"Found {len(project_list)} projects in shuttle {shuttle_id}")
-
-    for project in project_list:
+    for project in fetch_projects_with_gds(shuttle_id):
         macro = project["macro"]
         gds_file = download_gds(shuttle_id, macro)
         oas_file = gds_file.with_suffix(".oas")
