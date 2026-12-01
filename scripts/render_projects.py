@@ -40,14 +40,14 @@ def download_gds_from_url(url: str, target_path: Path) -> Path:
     try:
         response = urllib.request.urlopen(url)
     except urllib.error.HTTPError as e:
-        if e.code == 404 and url.endswith(".gds"):
-            oas_url = url[:-4] + ".oas"
-            target_path = target_path.with_suffix(".oas")
-            logging.info(f"GDS not found, trying OAS file from {oas_url}")
-            response = urllib.request.urlopen(oas_url)
-        else:
+        if e.code != 404 or not url.endswith(".gds"):
             raise
+        url = url[:-4] + ".oas"
+        logging.info(f"GDS not found, trying OAS file from {url}")
+        response = urllib.request.urlopen(url)
 
+    is_oas = url.removesuffix(".gz").endswith(".oas")
+    target_path = target_path.with_suffix(".oas" if is_oas else ".gds")
     with open(target_path, "wb") as f:
         if url.endswith(".gz"):
             import gzip

@@ -32,18 +32,22 @@ from render_projects import download_gds, fetch_projects_with_gds
 SCRIPT_DIR = Path(__file__).parent
 
 
-def gds_to_oas(gds_file: str, oas_file: str):
+def write_gds_and_oas(layout_file: Path) -> tuple[Path, Path]:
+    """KLayout detects the input format from the file contents, so this also
+    fixes cached files whose extension doesn't match their format."""
+    gds_file = layout_file.with_suffix(".gds")
+    oas_file = layout_file.with_suffix(".oas")
     layout = Layout()
-    layout.read(gds_file)
-    layout.write(oas_file)
+    layout.read(str(layout_file))
+    layout.write(str(gds_file))
+    layout.write(str(oas_file))
+    return gds_file, oas_file
 
 
 def main(shuttle_id: str, upload_bucket=None):
     for project in fetch_projects_with_gds(shuttle_id):
         macro = project["macro"]
-        gds_file = download_gds(shuttle_id, macro)
-        oas_file = gds_file.with_suffix(".oas")
-        gds_to_oas(gds_file, oas_file)
+        gds_file, oas_file = write_gds_and_oas(download_gds(shuttle_id, macro))
 
         if upload_bucket:
             logging.info("Uploading to S3...")
