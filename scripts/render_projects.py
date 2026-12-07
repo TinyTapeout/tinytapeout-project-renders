@@ -246,13 +246,8 @@ def fetch_projects_with_gds(shuttle_id: str) -> list[dict]:
 def main(shuttle_id: str, scale: float = 1.0, gds_workflow_run_url: str | None = None):
     project_list = fetch_projects_with_gds(shuttle_id)
 
-    pdk = (
-        "sg13g2"
-        if shuttle_id.startswith("ttihp")
-        else "gf180mcuD"
-        if shuttle_id.startswith("ttgf")
-        else "sky130A"
-    )
+    shuttle = fetch_shuttle(shuttle_id)
+    pdk = {"ihp-sg13g2": "sg13g2"}.get(shuttle["pdk"], shuttle["pdk"])
 
     for project in project_list:
         logging.info(f"Rendering {project['macro']}")
